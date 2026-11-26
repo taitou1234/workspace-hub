@@ -1,0 +1,52 @@
+name: Release Workspace Hub
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '发布版本号（例如 0.1.0）'
+        required: true
+        default: '0.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: version
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            RAW_VER="${{ github.event.inputs.version }}"
+          else
+            RAW_VER="${GITHUB_REF_NAME}"
+          fi
+          CLEAN_VER="${RAW_VER#v}"
+          echo "clean=${CLEAN_VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${CLEAN_VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Run unit tests
+        run: ./scripts/test.sh
+
+      - name: Build and package Universal DMG & ZIP
+        run: ./scripts/package.sh "${{ steps.version.outputs.clean }}"
+
+      - name: Upload Release Artifacts
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Workspace Hub ${{ steps.version.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            dist/release/WorkspaceHub-${{ steps.version.outputs.tag }}-universal.dmg
+            dist/release/WorkspaceHub-${{ steps.version.outputs.tag }}-universal.zip
+            dist/release/SHA256SUMS.txt

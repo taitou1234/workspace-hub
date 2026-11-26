@@ -1,0 +1,26 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+
+# SwiftPM & Xcode
+.build/
+.swiftpm/
+*.xcodeproj/
+*.xcworkspace/
+DerivedData/
+Package.resolved
+
+# 构建与发布产物
+dist/
+*.dmg
+*.zip
+*.app/
+SHA256SUMS.txt
+
+# 临时与日志
+*.log
+*.tmp
+*.swp
+*~
